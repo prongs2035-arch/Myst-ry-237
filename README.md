@@ -17,3 +17,5 @@ Jeu web mobile-first d'énigmes et de logique.
 
 ## Fonctionnalités non encore activées
 Les comptes en ligne, la synchronisation entre appareils, les classements partagés et les paiements Orange Money / MTN MoMo ne sont pas encore intégrés. Le tarif de 500 FCFA/mois est une proposition affichée, aucun paiement n'est traité dans cette version.
+
+<!-- Déclencheur de nouvelle publication GitHub Pages -->
