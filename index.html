@@ -5,6 +5,45 @@
 </style></head><body>
 <div id="game"></div><div id="hud"><div class="brand">MYSTÈRE <span>237</span></div><div id="mission" class="panel">MISSION 01<br><b>Retrouve le messager</b><br>Explore la ville et rejoins le repère doré.</div><canvas id="minimap" width="180" height="180" aria-label="Mini-carte"></canvas><div id="stats" class="panel">EXPLORATEUR<br><b id="playerLabel">Nouveau joueur</b><br>Indices : <b id="score">0</b></div><div id="help" class="panel">Joystick : marcher • Glisse sur le décor : tourner la caméra • ACTION : interagir</div><div id="message"></div><div id="stick"><span class="arrow up">▲</span><span class="arrow down">▼</span><span class="arrow left">◀</span><span class="arrow right">▶</span><div id="nub"></div></div><div id="buttons"><button id="action">ACTION</button><button id="jump">SAUTER</button></div></div>
 <div id="overlay"><div id="box"><h1>MYSTÈRE <span>237</span></h1><p>Une aventure 3D en monde ouvert. Explore la ville, découvre les indices et rencontre ses habitants.</p><input id="name" maxlength="18" placeholder="Nom de ton personnage"><label style="display:block;text-align:left;color:#d1d9e6;font-size:12px">Photo de profil (facultative)</label><input id="photo" type="file" accept="image/*"><button id="start">ENTRER DANS LA VILLE</button><div id="load">Chargement du monde 3D…</div></div></div>
+<script>
+/* Secours autonome : le bouton et un mini-jeu restent utilisables même si Three.js/CDN échoue. */
+(function(){
+ const start=document.getElementById('start'),overlay=document.getElementById('overlay'),root=document.getElementById('game'),load=document.getElementById('load');
+ let requested=false,started=false,px=0,pz=0,joyX=0,joyY=0,keys={},ctx,canvas;
+ function launch(){
+  if(started||window.__mystere3dReady)return;
+  started=true;overlay.style.display='none';
+  canvas=document.createElement('canvas');canvas.id='fallback-game';canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none';
+  root.appendChild(canvas);ctx=canvas.getContext('2d');
+  const stick=document.getElementById('stick'),nub=document.getElementById('nub');
+  function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+  resize();addEventListener('resize',resize);
+  let active=false;
+  stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);move(e)});
+  stick.addEventListener('pointermove',e=>{if(active)move(e)});
+  function move(e){const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.max(1,Math.hypot(dx,dy));joyX=dx/Math.max(46,l);joyY=dy/Math.max(46,l);nub.style.left=(r.width/2-24+joyX*37)+'px';nub.style.top=(r.height/2-24+joyY*37)+'px'}
+  function release(){active=false;joyX=joyY=0;nub.style.left=(stick.clientWidth/2-24)+'px';nub.style.top=(stick.clientHeight/2-24)+'px'}
+  stick.addEventListener('pointerup',release);stick.addEventListener('pointercancel',release);
+  addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+  function draw(){
+   const w=innerWidth,h=innerHeight;ctx.clearRect(0,0,w,h);
+   const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#83b9df');sky.addColorStop(.55,'#d4c49c');sky.addColorStop(.56,'#536b48');sky.addColorStop(1,'#344b38');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+   ctx.fillStyle='#343c45';ctx.fillRect(0,h*.57,w,h*.18);ctx.strokeStyle='#f5d36e';ctx.setLineDash([22,18]);ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,h*.66);ctx.lineTo(w,h*.66);ctx.stroke();ctx.setLineDash([]);
+   for(let i=-4;i<9;i++){let bx=((i*155-px*18)% (w+200)+w+200)%(w+200)-100;let bh=100+(i*47%100+100)%100;ctx.fillStyle=['#c9b69c','#9babb2','#d8c9ae','#ad9b8d'][Math.abs(i)%4];ctx.fillRect(bx,h*.57-bh,95,bh);ctx.fillStyle='#668da0';for(let yy=h*.57-bh+18;yy<h*.55;yy+=28)for(let xx=bx+12;xx<bx+88;xx+=25)ctx.fillRect(xx,yy,12,15)}
+   const hx=w*.5,hY=h*.62;ctx.fillStyle='#263b55';ctx.fillRect(hx-15,hY-45,30,48);ctx.fillStyle='#9a6246';ctx.beginPath();ctx.arc(hx,hY-57,13,0,7);ctx.fill();ctx.fillStyle='#1e2d3f';ctx.fillRect(hx-14,hY+2,10,25);ctx.fillRect(hx+4,hY+2,10,25);
+   ctx.fillStyle='#111827cc';ctx.fillRect(12,12,230,62);ctx.fillStyle='white';ctx.font='bold 16px system-ui';ctx.fillText('MYSTÈRE 237 — MODE SECOURS',24,37);ctx.font='13px system-ui';ctx.fillText('Déplace-toi avec le joystick',24,58);
+   ctx.fillStyle='#ffd05c';ctx.beginPath();ctx.arc(w*.78,h*.5,13,0,7);ctx.fill();ctx.fillStyle='white';ctx.font='14px system-ui';ctx.fillText('Objectif : explore la ville',w*.62,h*.46);
+   px+=joyX*.035+(keys.d? .025:0)-(keys.a?.025:0);pz+=joyY*.035+(keys.s?.025:0)-(keys.w?.025:0);
+   requestAnimationFrame(draw)
+  }
+  load.textContent='Mode de secours actif : le moteur 3D ne s’est pas chargé.';
+  draw();
+ }
+ start.addEventListener('click',()=>{requested=true;setTimeout(()=>{if(!window.__mystere3dReady)launch()},900)});
+ window.addEventListener('error',()=>{if(requested)launch()});
+ window.addEventListener('unhandledrejection',()=>{if(requested)launch()});
+})();
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
